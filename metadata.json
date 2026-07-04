@@ -1,0 +1,6 @@
+{
+  "name": "ColorCo Remote",
+  "description": "Profesyonel uzaktan teknik destek uygulaması prototipi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
