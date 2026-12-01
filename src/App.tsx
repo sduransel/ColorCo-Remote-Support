@@ -159,8 +159,6 @@ ${t.descriptionField}: ${formData.description}`;
                   <span className="text-slate-200 hidden xl:inline">•</span>
                   <span className="text-xs xl:text-[13px] font-black text-slate-400 uppercase tracking-widest text-center">Thouslite</span>
                   <span className="text-slate-200 hidden xl:inline">•</span>
-                  <span className="text-xs xl:text-[13px] font-black text-slate-400 uppercase tracking-widest text-center">Daelim</span>
-                  <span className="text-slate-200 hidden xl:inline">•</span>
                   <span className="text-xs xl:text-[13px] font-black text-slate-400 uppercase tracking-widest text-center">c-tex</span>
                 </div>
               </div>
@@ -416,8 +414,6 @@ ${t.descriptionField}: ${formData.description}`;
                 <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Roaches</span>
                 <span className="text-slate-200 text-xs">•</span>
                 <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Thouslite</span>
-                <span className="text-slate-200 text-xs">•</span>
-                <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Daelim</span>
                 <span className="text-slate-200 text-xs">•</span>
                 <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">c-tex</span>
               </div>
