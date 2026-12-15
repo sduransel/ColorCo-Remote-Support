@@ -329,7 +329,6 @@ ${t.descriptionField}: ${formData.description}`;
                     <p className="text-sm text-slate-700">{t.step3Desc}</p>
                     <div className="flex flex-wrap gap-3 text-sm font-semibold text-slate-700">
                       <a className="underline break-all" href="mailto:support@colorcoglobal.com">support@colorcoglobal.com</a>
-                      <span>+90 532 659 95 00</span>
                     </div>
                     {isFormValid && <>
                       <div className="grid grid-cols-2 gap-3 text-sm font-semibold text-center">
