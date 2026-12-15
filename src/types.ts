@@ -9,8 +9,6 @@ export interface SupportFormState {
   phone: string;
   email: string;
   program: 'AnyDesk' | 'RustDesk' | 'TeamViewer' | 'Alpemix' | '';
-  connectionId: string;
-  password: string;
   product: string;
   serialNo: string;
   description: string;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Copy, MessageCircle, RefreshCcw, Download, Monitor, ShieldCheck, Check, Globe, Mail } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { SupportFormState } from "./types";
@@ -7,6 +7,11 @@ import { translations } from "./translations";
 export default function App() {
   const [lang, setLang] = useState<keyof typeof translations>('TR');
   const t = translations[lang];
+  useEffect(() => {
+    document.title = t.title + " | ColorCo Global";
+    document.documentElement.lang = lang.toLowerCase();
+  }, [lang, t.title]);
+  const [manual, setManual] = useState(false);
 
   const [formData, setFormData] = useState<SupportFormState>({
     companyName: "",
@@ -14,15 +19,13 @@ export default function App() {
     phone: "",
     email: "",
     program: "",
-    connectionId: "",
-    password: "",
     product: "",
     serialNo: "",
     description: ""
   });
   const [copied, setCopied] = useState(false);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleInputChange = (e: {target: HTMLInputElement | HTMLTextAreaElement}) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
@@ -31,7 +34,7 @@ export default function App() {
     setFormData((prev) => ({ ...prev, program }));
   };
 
-  const isFormValid = Object.entries(formData).every(([key, val]) => key === 'serialNo' || val.trim() !== "");
+  const isFormValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email) && Object.entries(formData).every(([key, val]) => key === 'serialNo' || String(val).trim() !== "");
 
   const generateMessageText = () => {
     return `${t.whatsappMessagePrefix}
@@ -40,9 +43,7 @@ ${t.companyName}: ${formData.companyName}
 ${t.fullName}: ${formData.fullName}
 ${t.phone}: ${formData.phone}
 ${t.email}: ${formData.email}
-Bağlantı Programı: ${formData.program}
-${t.connectionId}: ${formData.connectionId}
-${t.password}: ${formData.password}
+${({TR:"Program",EN:"Software",RU:"Программа",UZ:"Dastur",PT:"Programa"})[lang]}: ${formData.program}
 ${t.product}: ${formData.product}
 ${t.serialNo}: ${formData.serialNo}
 ${t.descriptionField}: ${formData.description}`;
@@ -54,7 +55,7 @@ ${t.descriptionField}: ${formData.description}`;
       return;
     }
     const text = encodeURIComponent(generateMessageText());
-    window.open(`https://wa.me/905326599500?text=${text}`, "_blank");
+    window.open(`https://wa.me/905326599500?text=${text}`, "_blank", "noopener,noreferrer");
   };
 
   const handleEmail = () => {
@@ -64,15 +65,20 @@ ${t.descriptionField}: ${formData.description}`;
     }
     const subject = encodeURIComponent(`ColorCo Global Technical Support - ${formData.companyName}`);
     const body = encodeURIComponent(generateMessageText());
-    window.location.href = `mailto:support@colorcoglobal.com?subject=${subject}&body=${body}`;
+    window.open(`mailto:support@colorcoglobal.com?subject=${subject}&body=${body}`, "_blank", "noopener,noreferrer");
   };
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!isFormValid) {
       alert(t.alertFillAll);
       return;
     }
-    navigator.clipboard.writeText(generateMessageText());
+    try {
+      await navigator.clipboard.writeText(generateMessageText());
+    } catch {
+      setManual(true);
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -85,8 +91,6 @@ ${t.descriptionField}: ${formData.description}`;
         phone: "",
         email: "",
         program: "",
-        connectionId: "",
-        password: "",
         product: "",
         serialNo: "",
         description: ""
@@ -98,19 +102,19 @@ ${t.descriptionField}: ${formData.description}`;
     <div className="min-h-screen bg-slate-50 font-sans text-slate-800 selection:bg-orange-200">
       
       {/* Language Bar */}
-      <div className="w-full bg-white border-b border-slate-200 px-4 py-3 flex justify-end items-center gap-2 sm:gap-4 shadow-sm z-50 relative">
-        <Globe className="w-5 h-5 text-slate-400 mr-2" />
+      <div className="w-full bg-white border-b border-slate-200 px-1 sm:px-4 py-3 flex flex-wrap justify-center sm:justify-end items-center gap-1 sm:gap-4 shadow-sm z-50 relative">
+        <Globe className="hidden sm:block w-5 h-5 text-slate-400 mr-2" />
         {(['TR', 'EN', 'RU', 'UZ', 'PT'] as const).map((l) => {
           const flags = { TR: '🇹🇷', EN: '🇬🇧', RU: '🇷🇺', UZ: '🇺🇿', PT: '🇵🇹' };
           return (
             <button
               key={l}
               onClick={() => setLang(l)}
-              className={`flex items-center gap-2 text-lg font-bold px-3 py-1.5 rounded-lg transition-all ${
+              className={`flex items-center gap-1 text-sm sm:text-lg font-bold px-1 sm:px-3 py-1.5 min-h-11 rounded-lg transition-all ${
                 lang === l ? 'bg-slate-100 text-slate-900 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50 border border-transparent'
               }`}
             >
-              <span className="text-2xl leading-none">{flags[l]}</span>
+              <span className="text-base sm:text-2xl leading-none">{flags[l]}</span>
               {l}
             </button>
           );
@@ -255,9 +259,9 @@ ${t.descriptionField}: ${formData.description}`;
                   <Globe className="w-4 h-4" />
                   https://www.colorcoglobal.com
                 </a>
-                <a href="mailto:info@colorcoglobal.com" className="inline-flex items-center justify-center gap-2 text-sm font-bold text-slate-500 hover:text-blue-600 transition-colors px-2 pb-2">
+                <a href="mailto:support@colorcoglobal.com" className="inline-flex items-center justify-center gap-2 text-sm font-bold text-slate-500 hover:text-blue-600 transition-colors px-2 pb-2">
                   <Mail className="w-4 h-4" />
-                  info@colorcoglobal.com
+                  support@colorcoglobal.com
                 </a>
               </div>
             </div>
@@ -297,22 +301,6 @@ ${t.descriptionField}: ${formData.description}`;
                   </div>
                 </div>
 
-                <div className="p-6 bg-slate-50 rounded-2xl border border-slate-200 space-y-6">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <label className="text-sm font-bold text-slate-700">
-                        {t.connectionId} <span className="text-orange-500">*</span>
-                      </label>
-                      <input required type="text" name="connectionId" value={formData.connectionId} onChange={handleInputChange} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all text-slate-900 font-mono font-bold tracking-wider placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400" />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-sm font-bold text-slate-700">
-                        {t.password} <span className="text-orange-500">*</span>
-                      </label>
-                      <input required type="text" name="password" value={formData.password} onChange={handleInputChange} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all text-orange-600 font-mono font-bold tracking-wider placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400" />
-                    </div>
-                  </div>
-                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div className="space-y-2">
@@ -338,6 +326,21 @@ ${t.descriptionField}: ${formData.description}`;
                   </h3>
 
                   <div className="flex flex-col gap-4">
+                    <p className="text-sm text-slate-700">{t.step3Desc}</p>
+                    <div className="flex flex-wrap gap-3 text-sm font-semibold text-slate-700">
+                      <a className="underline break-all" href="mailto:support@colorcoglobal.com">support@colorcoglobal.com</a>
+                      <span>+90 532 659 95 00</span>
+                    </div>
+                    {isFormValid && <>
+                      <div className="grid grid-cols-2 gap-3 text-sm font-semibold text-center">
+                        <a className="rounded-xl border border-slate-300 p-3" href="https://web.whatsapp.com/send?phone=905326599500" target="_blank" rel="noopener noreferrer">WhatsApp Web</a>
+                        <a className="rounded-xl border border-slate-300 p-3" href="https://mail.google.com/mail/?view=cm&fs=1&to=support%40colorcoglobal.com&su=ColorCo%20Global%20Support" target="_blank" rel="noopener noreferrer">Gmail</a>
+                      </div>
+                      <details open={manual || undefined}>
+                        <summary className="cursor-pointer text-sm font-semibold">{t.copyInfo}</summary>
+                        <textarea readOnly rows={8} className="w-full border rounded-xl p-3 text-sm" aria-label={t.copyInfo} value={generateMessageText()} onFocus={e=>e.target.select()} />
+                      </details>
+                    </>}
                     {!isFormValid && (
                       <p className="text-orange-600 text-sm font-bold bg-orange-50 p-4 rounded-xl border border-orange-100 text-center mb-2">
                         {t.alertFillAll}
@@ -349,7 +352,7 @@ ${t.descriptionField}: ${formData.description}`;
                       disabled={!isFormValid}
                       className={`flex items-center justify-center gap-3 py-4 sm:py-5 px-6 rounded-2xl font-bold transition-all ${
                         isFormValid 
-                          ? 'bg-[#25D366] hover:bg-[#20bd5a] text-white shadow-xl shadow-green-200 hover:-translate-y-0.5' 
+                          ? 'bg-[#11644a] hover:bg-[#0e503c] text-white shadow-xl shadow-green-200 hover:-translate-y-0.5' 
                           : 'bg-slate-100 text-slate-400 cursor-not-allowed'
                       }`}
                     >
