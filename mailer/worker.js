@@ -6,7 +6,11 @@ function events(r,start){
  const out=[];const add=(kind,state,at)=>out.push({key:[r.id,kind,at,state].join('-'),ticket:r.id,kind,state,at});
  const customer=safeEmail(r.fields.email)&&r.fields.email.toLowerCase()!==mailbox;
  if(r.created>=start){add('admin',0,r.created);if(customer)add('new',0,r.created)}
- if(customer)r.history.forEach((item,i)=>{if(i>0&&item.at>=start&&item.state!==r.history[i-1].state)add('change',item.state,item.at)});
+ r.history.forEach((item,i)=>{
+ if(!i||item.at<start)return;
+ if(item.kind==='reply')add('reply',item.state,item.at);
+ else if(customer&&(item.kind==='note'||item.state!==r.history[i-1].state))add(item.kind||'change',item.state,item.at)
+ });
  return out
 }
 async function run(db,mailer,now=Date.now()){
@@ -43,7 +47,7 @@ async function run(db,mailer,now=Date.now()){
  tx.update(doc.ref,{due:now+240000,attempts:x.attempts+1});return x
  });
  if(!j)continue;
- let result='sent';
+ let result=j.kind==='otp'&&(!j.ticket||j.at+600000<now)?'expired':'sent';
  try{
  let fields={};
  if(j.ticket){
@@ -51,6 +55,15 @@ async function run(db,mailer,now=Date.now()){
  const r=rows.docs[0]?.data();
  if(!r||r.expires.toMillis()<=now)result='expired';
  else{fields=r.fields||{};if(j.kind==='change'&&r.updated>j.at&&r.state!==j.state)result='superseded'}
+ }
+ const crypto=require('node:crypto');
+ if(result==='sent'&&j.kind==='otp'){
+ j.code=String(crypto.randomInt(1000000)).padStart(6,'0');
+ await queue.doc('v4-otp-'+j.challengeId).set({ticket:j.ticket,proof:hash(j.challengeId+':'+j.code),tries:0,expires:Timestamp.fromMillis(now+600000)})
+ }
+ if(result==='sent'&&['new','change','note'].includes(j.kind)){
+ j.token=crypto.randomBytes(32).toString('hex');
+ await queue.doc('v4-link-'+hash(j.token)).create({ticket:j.ticket,expires:Timestamp.fromMillis(now+86400000)})
  }
  const mail=result==='sent'?message(j,fields):null;
  if(result==='sent'&&!mail)result='skipped';
