@@ -1,0 +1,59 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Destek kayıtları | ColorCo Global</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6f8;color:#243e51;font:16px/1.5 system-ui,sans-serif;margin:3% auto;width:min(1140px,94%)}header,nav{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}h1{font-size:25px}h2{font-size:20px}input,button,textarea,select,a{border:1px solid #bccfd9;color:inherit;font:inherit;background:white;padding:11px;border-radius:9px;max-width:100%}button{cursor:pointer}button:hover{border-color:#315870}button[type=submit],a{background:#315870;color:white}form,section{border-radius:15px;padding:20px;background:white;overflow-wrap:anywhere}input,textarea,select{display:block;width:100%;margin:5px 0 14px}#login{max-width:460px;margin:10vh auto}#panel{display:grid;grid-template-columns:40% minmax(0,1fr);gap:18px}[hidden]{display:none!important}#rows button{width:100%;text-align:left;margin-bottom:8px;white-space:pre-line;font-size:14px}#rows .current{border-color:#326283;background:#eff7fa}#pic{width:100%;height:auto}#fields{white-space:pre-wrap}#notice{color:#804018}#info{padding:0}button:disabled{opacity:.6}small{display:block}label{font-weight:600}@media(max-width:740px){#panel{grid-template-columns:100%}#rows{max-height:260px;overflow:auto}section{padding:15px}}
+</style>
+<header><h1>ColorCo Global · Destek kayıtları</h1><button id="logout" hidden>Çıkış</button></header>
+<p id="notice" role="status"></p>
+<form id="login"><label for="key">Yönetici anahtarı</label><input type="password" id="key" required autocomplete="off"><button type="submit">Kayıtları aç</button></form>
+<main id="panel" hidden>
+<section><nav><b>Talepler</b><button id="reload">Yenile</button></nav><input id="search" placeholder="Yüklenen kayıtlarda ara" aria-label="Ara"><div id="rows"></div><button id="next" hidden>Daha fazla göster</button></section>
+<section><p id="help">İncelemek için bir talep seçin.</p>
+<form id="info" hidden><h2 id="ref"></h2><p id="fields"></p><details id="preview"><summary>Ekran görüntüsü</summary><img id="pic" alt="Müşterinin eklediği görüntü"></details><p id="history"></p>
+<label for="state">Durum</label><select id="state"></select>
+<label for="note">Müşteriye gösterilecek not</label><small>Şifre, bağlantı kimliği veya kurum içi bilgi yazmayın.</small>
+<textarea id="note" maxlength="500" rows="4"></textarea><button type="submit" id="save">Güncelle</button></form>
+</section></main>
+<script>
+const $=i=>document.getElementById(i),states=['Alındı','İnceleniyor','Bilgi bekleniyor','Çözüldü','Kapatıldı'];
+states.forEach((s,i)=>$('state').add(new Option(s,i)));
+let token='',rows=[],before=null,current=null,timeout,seq=0;
+function clear(){location.reload()}
+$('logout').onclick=clear;
+function alertUser(s){$('notice').textContent=s;window.scrollTo(0,0)}
+async function call(op,body){
+ clearTimeout(timeout);timeout=setTimeout(clear,900000);
+ const resp=await fetch('/api/'+op,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(40000)});
+ if(!resp.ok)throw resp.status;return resp.json()
+}
+function failed(e){alertUser(e===403?'Anahtar doğrulanamadı.':e===409?'Kayıt değişti. Yenileyip son durumu kontrol edin.':'İşlem tamamlanamadı. Tekrar deneyin.')}
+const fmt=n=>new Date(n).toLocaleString('tr-TR');
+function draw(){
+ $('rows').replaceChildren();
+ for(const row of rows){const b=document.createElement('button');b.textContent=[row.id+' · '+states[row.state],row.product+' '+row.company,fmt(row.created)].join('\n');
+ if(!b.textContent.toLocaleLowerCase('tr').includes($('search').value.toLocaleLowerCase('tr')))continue;
+ if(row.id===current?.id)b.className='current';
+ b.onclick=()=>read(row.id);$('rows').append(b)}
+ if(!$('rows').children.length)$('rows').textContent='Gösterilecek kayıt yok.';
+ $('next').hidden=!before
+}
+async function list(more=false){
+ const response=await call('list',{before:more?before:null});
+ rows=more?rows.concat(response.rows):response.rows;before=response.before;
+ $('key').value='';$('login').hidden=true;$('panel').hidden=$('logout').hidden=false;draw()
+}
+$('login').onsubmit=async e=>{e.preventDefault();token=$('key').value.trim();try{await list();alertUser('')}catch(err){token='';failed(err)}};
+$('next').onclick=()=>list(true).catch(failed);$('reload').onclick=()=>{seq++;current=null;$('info').hidden=true;$('help').hidden=false;list().catch(failed)};$('search').oninput=draw;
+async function read(id){
+ const rev=++seq;$('info').hidden=true;
+ try{const r=await call('read',{id});if(rev!==seq)return;current=r;
+ $('ref').textContent=id;$('fields').textContent=Object.entries({product:'Ürün',issue:'Açıklama',companyName:'Firma',fullName:'Ad soyad',phone:'Telefon',email:'E-posta',serialNo:'Seri no',lang:'Dil'}).filter(([k])=>r.fields[k]).map(([k,label])=>label+': '+r.fields[k]).join('\n');
+ $('history').textContent=r.history.map(x=>states[x.state]+' · '+fmt(x.at)).join(' / ');
+ $('preview').hidden=!r.shot;$('preview').open=false;$('pic').removeAttribute('src');if(r.shot)$('pic').src=r.shot;
+ $('state').value=r.state;$('note').value=r.note;$('info').hidden=false;$('help').hidden=true;$('notice').textContent='';draw();$('info').scrollIntoView({block:'nearest'})
+ }catch(e){failed(e)}
+}
+$('info').onsubmit=async e=>{e.preventDefault();const r=current;$('save').disabled=true;
+ try{const state=+$('state').value;await call('update',{id:r.id,state,note:$('note').value.trim(),updated:r.updated});
+ for(const x of rows)if(x.id===r.id)x.state=state;
+ if(current===r)await read(r.id);draw();alertUser('Kayıt güncellendi.')}catch(err){failed(err)}finally{$('save').disabled=false}}
+</script></html>

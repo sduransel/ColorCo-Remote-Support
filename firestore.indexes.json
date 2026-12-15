@@ -1,0 +1,1 @@
+{"indexes":[],"fieldOverrides":[{"collectionGroup":"requests","fieldPath":"expires","ttl":true,"indexes":[]},{"collectionGroup":"requests","fieldPath":"shot","indexes":[]},{"collectionGroup":"requests","fieldPath":"fields","indexes":[]},{"collectionGroup":"limits","fieldPath":"expires","ttl":true,"indexes":[]}]}
